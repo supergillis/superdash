@@ -22,10 +22,11 @@ import java.util.concurrent.atomic.AtomicReference
 private val log = Log("KioskWebView")
 
 @Composable
-fun KioskWebView(
+internal fun KioskWebView(
     haUrl: String,
     dashboardPath: String,
     tokens: HaTokens?,
+    fullscreen: KioskFullscreenState,
     oauthInterceptor: HaOAuthInterceptor,
     onWebViewCreated: (WebView) -> Unit,
     onWebViewReleased: (WebView) -> Unit,
@@ -57,6 +58,7 @@ fun KioskWebView(
                     iframeUrl = iframeUrl,
                     haUrl = haUrl,
                     pin = pin,
+                    fullscreen = fullscreen,
                     tokensProvider = { tokensRef.get() },
                     onRendererGone = { rendererKey++ },
                     oauthInterceptor = oauthInterceptor,
@@ -66,6 +68,7 @@ fun KioskWebView(
                 }
             },
             onRelease = { webView ->
+                fullscreen.hide(webView)
                 onWebViewReleased(webView)
                 webView.destroy()
             },

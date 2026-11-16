@@ -47,6 +47,8 @@ import com.superdash.kiosk.emitsUserTouchedFromSidebar
 import com.superdash.kiosk.touchesIdleFromSidebar
 import com.superdash.kiosk.ui.AppState
 import com.superdash.kiosk.ui.FirstRunForm
+import com.superdash.kiosk.ui.KioskFullscreenOverlay
+import com.superdash.kiosk.ui.KioskFullscreenState
 import com.superdash.kiosk.ui.KioskOverlayState
 import com.superdash.kiosk.ui.KioskOverlays
 import com.superdash.kiosk.ui.KioskWebView
@@ -359,7 +361,7 @@ private fun MainScreen(
 }
 
 @Composable
-private fun MainContent(
+internal fun MainContent(
     state: MainUiState,
     oauthInterceptor: HaOAuthInterceptor,
     onWebViewCreated: (WebView) -> Unit,
@@ -374,6 +376,7 @@ private fun MainContent(
     onSidebarShortcut: (SidebarShortcut) -> Unit,
 ) {
     var sidebarOpen by remember(state.sidebar.position) { mutableStateOf(false) }
+    val fullscreen = remember { KioskFullscreenState() }
 
     Surface(modifier = Modifier.fillMaxSize()) {
         SidebarRailLayout(
@@ -382,6 +385,7 @@ private fun MainContent(
             edgeHandle = state.sidebar.edgeHandle,
             open = sidebarOpen,
             idle = state.isIdle,
+            fullscreen = fullscreen.view != null,
             showLabels = state.sidebar.showLabels,
             nightModeActive = state.nightModeActive,
             shortcuts = state.sidebar.shortcuts,
@@ -397,6 +401,7 @@ private fun MainContent(
             content = {
                 MainKioskContent(
                     state = state,
+                    fullscreen = fullscreen,
                     oauthInterceptor = oauthInterceptor,
                     onWebViewCreated = onWebViewCreated,
                     onWebViewReleased = onWebViewReleased,
@@ -404,6 +409,7 @@ private fun MainContent(
                 )
             },
             overlays = {
+                KioskFullscreenOverlay(fullscreen)
                 KioskOverlays(
                     state =
                         KioskOverlayState(
@@ -430,6 +436,7 @@ private fun MainContent(
 @Composable
 private fun MainKioskContent(
     state: MainUiState,
+    fullscreen: KioskFullscreenState,
     oauthInterceptor: HaOAuthInterceptor,
     onWebViewCreated: (WebView) -> Unit,
     onWebViewReleased: (WebView) -> Unit,
@@ -451,6 +458,7 @@ private fun MainKioskContent(
                         haUrl = appState.haUrl,
                         dashboardPath = state.dashboardPath,
                         tokens = state.tokens,
+                        fullscreen = fullscreen,
                         oauthInterceptor = oauthInterceptor,
                         onWebViewCreated = onWebViewCreated,
                         onWebViewReleased = onWebViewReleased,

@@ -4,6 +4,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHasClickAction
@@ -112,6 +113,7 @@ class SidebarRailTest {
 
     @Test
     fun openUnpinnedSidebarHidesBackgroundSemantics() {
+        val fullscreen = mutableStateOf(false)
         val shortcut =
             SidebarShortcut(
                 id = "settings",
@@ -128,6 +130,7 @@ class SidebarRailTest {
                     edgeHandle = false,
                     open = true,
                     idle = false,
+                    fullscreen = fullscreen.value,
                     showLabels = false,
                     nightModeActive = false,
                     shortcuts = listOf(shortcut),
@@ -145,6 +148,10 @@ class SidebarRailTest {
         composeRule.onAllNodesWithText("Overlay action").assertCountEquals(0)
         composeRule.onNodeWithContentDescription("Dismiss sidebar").assertHasClickAction()
         composeRule.onNodeWithContentDescription("Settings").assertHasClickAction()
+
+        composeRule.runOnIdle { fullscreen.value = true }
+        composeRule.onAllNodesWithContentDescription("Dismiss sidebar").assertCountEquals(0)
+        composeRule.onAllNodesWithText("Overlay action").assertCountEquals(1)
     }
 
     @Test

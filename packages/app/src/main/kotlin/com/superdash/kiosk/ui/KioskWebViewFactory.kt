@@ -2,6 +2,7 @@ package com.superdash.kiosk.ui
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.view.View
 import android.webkit.ConsoleMessage
 import android.webkit.CookieManager
 import android.webkit.PermissionRequest
@@ -216,6 +217,7 @@ internal fun buildKioskWebView(
     iframeUrl: String,
     haUrl: String,
     pin: String,
+    fullscreen: KioskFullscreenState,
     tokensProvider: () -> HaTokens?,
     onRendererGone: () -> Unit,
     oauthInterceptor: HaOAuthInterceptor,
@@ -326,6 +328,18 @@ internal fun buildKioskWebView(
             }
         webChromeClient =
             object : WebChromeClient() {
+                // WebView only reports document.fullscreenEnabled when the host
+                // handles custom views, so without this no page can go fullscreen.
+                override fun onShowCustomView(view: View, callback: CustomViewCallback) {
+                    if (!fullscreen.show(this@apply, view)) {
+                        callback.onCustomViewHidden()
+                    }
+                }
+
+                override fun onHideCustomView() {
+                    fullscreen.hide(this@apply)
+                }
+
                 override fun onPermissionRequest(request: PermissionRequest) {
                     val resources = request.resources.joinToString(",")
                     // Mic and camera grants are limited to the HA origin on purpose.

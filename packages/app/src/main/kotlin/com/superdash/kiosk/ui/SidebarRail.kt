@@ -58,6 +58,8 @@ private val edgeHandleDotSize = 4.dp
 private val edgeHandleDotSpacing = 6.dp
 private val edgeHandleEdgeInset = 10.dp
 
+internal fun shouldShowSidebar(idle: Boolean, fullscreen: Boolean): Boolean = !idle && !fullscreen
+
 @Composable
 fun SidebarRailLayout(
     position: SidebarPosition,
@@ -72,21 +74,23 @@ fun SidebarRailLayout(
     onDismiss: () -> Unit,
     onPinnedChange: (Boolean) -> Unit,
     onShortcutClick: (SidebarShortcut) -> Unit,
+    fullscreen: Boolean = false,
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
     overlays: @Composable BoxScope.() -> Unit,
 ) {
-    val hideBackgroundSemantics = !pinned && open
+    val showSidebar = shouldShowSidebar(idle, fullscreen)
+    val hideBackgroundSemantics = showSidebar && !pinned && open
     Box(
         modifier =
             modifier
                 .fillMaxSize()
-                // While idle the swipe belongs to the screensaver (previous photo). Opening
-                // the hidden sidebar too would leave it open on wake.
+                // Swipes on the screensaver or fullscreen view must not leave
+                // the sidebar open when the dashboard returns.
                 .detectEdgeSwipe(
                     edge = position,
                     onTriggered = {
-                        if (!idle) {
+                        if (showSidebar) {
                             onOpen()
                         }
                     },
@@ -116,8 +120,7 @@ fun SidebarRailLayout(
         ) {
             overlays()
         }
-        // While the screensaver is showing (idle) the sidebar and edge handle stay hidden.
-        if (!idle && pinned) {
+        if (showSidebar && pinned) {
             SidebarRail(
                 position = position,
                 pinned = true,
@@ -128,7 +131,7 @@ fun SidebarRailLayout(
                 onShortcutClick = onShortcutClick,
                 modifier = Modifier.align(position.alignment),
             )
-        } else if (!idle && open) {
+        } else if (showSidebar && open) {
             val dismissSidebarDescription = stringResource(R.string.sidebar_dismiss_content_description)
             Box(
                 modifier =
@@ -147,7 +150,7 @@ fun SidebarRailLayout(
                 onShortcutClick = onShortcutClick,
                 modifier = Modifier.align(position.alignment),
             )
-        } else if (!idle && edgeHandle) {
+        } else if (showSidebar && edgeHandle) {
             SidebarEdgeHandle(
                 position = position,
                 onOpen = onOpen,
